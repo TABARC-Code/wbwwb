@@ -37,6 +37,9 @@ function Director(scene){
 	self.isWatchingTV = false;
 	self.takePhoto = function(camera){
 
+		// I close the last story's offer before framing a different one.
+		if(scene.agencyPanel) scene.agencyPanel.dismiss();
+
 		// Get a photo texture at Camera's position
 		self.photoTexture = camera.photoTexture;
 

@@ -11,6 +11,7 @@ function Scene_Quote(){
 	
 	var self = this;
 	Scene.call(self);
+	Game.resetRun();
 
 	// Layers, yo.
 	var q1 = MakeSprite("blackout");

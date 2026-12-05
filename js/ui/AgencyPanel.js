@@ -54,11 +54,16 @@
     var self = this; this.hideTimer = global.setTimeout(function () { if (self.root) self.root.hidden = true; }, 2400);
   };
   AgencyPanel.prototype.dispose = function () {
-    global.clearTimeout(this.hideTimer);
+    this.dismiss();
     if (this.root) {
       this.root.removeEventListener("click", this.handleClick);
-      this.root.hidden = true;
     }
+  };
+  AgencyPanel.prototype.dismiss = function () {
+    global.clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    this.model.pending = null;
+    if (this.root) this.root.hidden = true;
   };
   global.WBWWBAgencyPanel = AgencyPanel;
 })(window);

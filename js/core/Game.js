@@ -68,6 +68,20 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
     return Game.randomSource.next();
   };
 
+  Game.resetRun = function () {
+    // I keep the seed and date, but yesterday's newsroom doesn't get a vote.
+    Game.setSeed(Game.seed || Game.readSeed());
+    Game._nextPeepId = 1;
+    Game.ledger = new WBWWBEditorialLedger();
+    var readout = document.getElementById("scenario-readout");
+    if (readout) {
+      readout.dataset.active = "false";
+      readout.textContent = "";
+    }
+    Game.scenarios = new WBWWBScenarioManager();
+    Game.scenarios.start();
+  };
+
   Game.init = async function (HACK) {
     if (document.fonts && document.fonts.load) {
       await Promise.all([400, 700].map(function (weight) {
