@@ -10,6 +10,7 @@
     "test:browser": "node tests/browser-smoke.mjs",
     "test:replay": "node tests/browser-replay.mjs",
     "test:layout": "node tests/browser-layout.mjs",
+    "test:loading": "node tests/browser-loading.mjs",
     "playtest:virtual": "node tools/virtual-playtest.js",
     "check:syntax": "find js tools tests -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -n1 node --check",
     "check": "npm run check:syntax && npm run audit:locales && npm run audit:assets && npm test",

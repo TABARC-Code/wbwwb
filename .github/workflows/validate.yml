@@ -17,7 +17,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +62,8 @@ jobs:
       - run: npm run test:replay
 
       - run: npm run test:layout
+
+      - run: npm run test:loading
 
       - run: npm run test:authored
 

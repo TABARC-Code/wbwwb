@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
+import {waitForGameAssets} from './support/browser-startup.mjs';
 
 const browser = await chromium.launch({headless: true});
 const output = process.env.WBWWB_SCREENSHOT_DIR;
@@ -18,8 +19,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     const url = new URL(process.env.WBWWB_TEST_URL || 'http://127.0.0.1:4173/');
     url.search = new URLSearchParams({lang: locale, seed: 'layout-audit', date: '2026-12-20'}).toString();
-    await page.goto(url.href, {waitUntil: 'networkidle'});
-    await page.waitForFunction(() => window.Game?.assetsReady || window.Game?.assetError);
+    await page.goto(url.href, {waitUntil: 'networkidle', timeout:60000});
+    await waitForGameAssets(page, `Layout ${locale}`, errors);
     await page.evaluate(() => {Game.stop(); Game.paused = false; return document.fonts.ready;});
     assert.equal(await page.evaluate(() => Game.assetError?.message || null), null);
     assert.equal(await page.evaluate(() => WBWWB_LOCALE), locale, 'URL language was ignored');
