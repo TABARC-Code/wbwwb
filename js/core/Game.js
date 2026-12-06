@@ -90,7 +90,8 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
     }
     Game.setSeed(Game.readSeed());
     Game.date = Game.readDate();
-    Game.dateString = Game.date.toISOString().slice(0, 10);
+    Game.dateString = [Game.date.getFullYear(), String(Game.date.getMonth() + 1).padStart(2, "0"),
+      String(Game.date.getDate()).padStart(2, "0")].join("-");
     if (Game.seasonalUI) Game.seasonalUI.destroy();
     Game.seasonalUI = new SeasonalUI();
     Game.seasonalUI.init();
@@ -131,8 +132,15 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
 
     await new Promise(function (resolve, reject) {
       Game.loadAssets(function () {
-        Game.sceneManager.gotoScene(startScene);
-        resolve();
+        if (!HACK || startScene === "Preloader") {
+          Game.sceneManager.gotoScene(startScene);
+          resolve();
+          return;
+        }
+        Game.loadAssets(function () {
+          Game.sceneManager.gotoScene(startScene);
+          resolve();
+        }, function () {}, false, reject);
       }, function () {}, true, reject);
     });
 
