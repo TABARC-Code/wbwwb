@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, claude/code-review-3ih1fo ]
   pull_request:
 
 jobs:
@@ -21,3 +21,6 @@ jobs:
 
       - name: Smoke-test textStrings.js
         run: node scripts/check-textstrings.js
+
+      - name: Runtime regression tests
+        run: node --test tests/*.test.js
