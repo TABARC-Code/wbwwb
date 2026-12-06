@@ -14,7 +14,18 @@ When you click to take a photo, the Director...
 
 Game.addToManifest({
 	crickets: "sounds/crickets.mp3",
-	breaking_news: "sounds/breaking_news.mp3"
+	breaking_news: "sounds/breaking_news.mp3",
+	news_voice: "sounds/news_voice.mp3",
+	crowd_gasp: "sounds/crowd_gasp.mp3",
+	crowd_murmur: "sounds/crowd_murmur.mp3",
+	tv_static: "sounds/tv_static.mp3",
+	goal_horn: "sounds/goal_horn.mp3",
+	crowd_cheer: "sounds/crowd_cheer.mp3",
+	sports_commentary: "sounds/sports_commentary.mp3",
+	ad_winter: "sounds/ad_winter.mp3",
+	ad_spring: "sounds/ad_spring.mp3",
+	ad_summer: "sounds/ad_summer.mp3",
+	ad_autumn: "sounds/ad_autumn.mp3"
 });
 
 function Director(scene){
@@ -23,6 +34,24 @@ function Director(scene){
 
 	// Scene
 	self.scene = scene;
+	self.audioTimers = [];
+	self.scheduleAudio = function(name, delay, data){
+		var id = setTimeout(function(){
+			self.audioTimers = self.audioTimers.filter(function(timer){return timer !== id;});
+			if(Game.scene === scene && !Game.paused && !self.noSounds && self.photoData === data && Game.sounds[name]){
+				Game.sounds[name].play();
+			}
+		}, delay);
+		self.audioTimers.push(id);
+	};
+	self.disposeAudio = function(){
+		self.audioTimers.forEach(clearTimeout);
+		self.audioTimers.length = 0;
+		["crowd_murmur","sports_commentary","news_voice","goal_horn","tv_static","crowd_cheer","crowd_gasp","ad_winter","ad_spring","ad_summer","ad_autumn"].forEach(function(name){
+			if(Game.sounds[name]) Game.sounds[name].stop();
+		});
+		self.crowdMurmurPlaying = false;
+	};
 
 	// Stages
 	self.callbacks = {};
@@ -71,11 +100,49 @@ function Director(scene){
 	///// AUDIENCE & TV HELPERS /////
 	/////////////////////////////////
 
+	// Get random seasonal ad jingle
+	self.getSeasonalAd = function(){
+		var adArray = [
+			Game.sounds.ad_winter,
+			Game.sounds.ad_spring,
+			Game.sounds.ad_summer,
+			Game.sounds.ad_autumn
+		];
+		var filtered = adArray.filter(function(ad){ return ad; });
+		return filtered[Math.floor(Math.random()*filtered.length)];
+	};
+
 	self.audience_movePhoto = function(){
 		var data = self.photoData;
 		if(self.noSounds) return;
 		if(data.audience>0 || data.audienceCircles>0 || data.audienceSquares>0){
-            Game.sounds.breaking_news.play();
+            // Broadcast type: 60% news, 20% sports, 20% seasonal ads
+            var roll = Math.random();
+            if(roll < 0.2 && Game.sounds.goal_horn){
+                // Sports broadcast
+                data.isSportsBroadcast = true;
+                Game.sounds.goal_horn.play();
+                if(Game.sounds.sports_commentary && Math.random() < 0.6){
+                    self.scheduleAudio("sports_commentary", 800, data);
+                }
+            } else if(roll < 0.4){
+                // Seasonal ad broadcast
+                data.isAdBroadcast = true;
+                var seasonalAd = self.getSeasonalAd();
+                if(seasonalAd){
+                    seasonalAd.volume(0.6);
+                    seasonalAd.play();
+                }
+            } else {
+                // News broadcast
+                data.isSportsBroadcast = false;
+                data.isAdBroadcast = false;
+                Game.sounds.breaking_news.play();
+                // Broadcaster voice follows jingle
+                if(Game.sounds.news_voice && Math.random() < 0.7){
+                    self.scheduleAudio("news_voice", 500, data);
+                }
+            }
         }
         if(data.forceChyron){
         	Game.sounds.breaking_news.play();
@@ -103,6 +170,36 @@ function Director(scene){
         	var p = peeps[i];
         	if(p._CLASS_!="NormalPeep") continue;
         	p.getOuttaTV();
+        }
+
+        // CROWD AUDIO REACTIONS
+        if(self.noSounds) {
+            // (audio suppressed during Act III's violence)
+        } else {
+            // TV static transition
+            if(Game.sounds.tv_static && Math.random() < 0.4){
+                Game.sounds.tv_static.volume(0.3);
+                Game.sounds.tv_static.play();
+            }
+
+            // Crowd murmur (background during TV viewing)
+            if(data.audience > 0 && !self.crowdMurmurPlaying && Game.sounds.crowd_murmur){
+                Game.sounds.crowd_murmur.loop(true);
+                Game.sounds.crowd_murmur.volume(0.2);
+                Game.sounds.crowd_murmur.play();
+                self.crowdMurmurPlaying = true;
+            }
+
+            // Crowd reactions based on broadcast type
+            if(data.audience > 2 && Math.random() < 0.6){
+                if(data.isSportsBroadcast && Game.sounds.crowd_cheer){
+                    Game.sounds.crowd_cheer.volume(0.6);
+                    Game.sounds.crowd_cheer.play();
+                } else if(Game.sounds.crowd_gasp){
+                    Game.sounds.crowd_gasp.volume(0.5);
+                    Game.sounds.crowd_gasp.play();
+                }
+            }
         }
 
         // ANY AUDIENCE, AT ALL?????
@@ -403,6 +500,12 @@ function Director(scene){
 
 		// NOPE, NO LONGER WATCHING TV.
 		self.isWatchingTV = false;
+
+		// Stop crowd murmur when leaving TV
+		if(Game.sounds.crowd_murmur){
+			Game.sounds.crowd_murmur.stop();
+		}
+		self.crowdMurmurPlaying = false;
 
 		// Zoom out to the whole game
 		self.tweenViewportTo({

@@ -65,7 +65,14 @@ function Scene_Game(){
     };
 
 	// TO IMPLEMENT
-	self.kill = function(){};
+	self.kill = function(){
+        self.director.disposeAudio();
+        clearInterval(self.emergencySirenInterval);
+        self.emergencySirenInterval = null;
+        ["bg_park","bg_panic","bg_creepy","police_siren","ambulance_siren","fire_siren","crowd_panic","radio_static"].forEach(function(name){
+            if(Game.sounds[name]) Game.sounds[name].stop();
+        });
+    };
 
     // Going to a Stage
     self.go = function(sceneFunc){

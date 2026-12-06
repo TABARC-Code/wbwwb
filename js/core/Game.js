@@ -36,6 +36,13 @@ Game.init = function(HACK){
 	Game.scene = null;
 	Game.sceneManager = new SceneManager();
 
+	// Initialize Seasonal UI (cleanup previous instance if it exists)
+	if(Game.seasonalUI){
+		Game.seasonalUI.destroy();
+	}
+	Game.seasonalUI = new SeasonalUI();
+	Game.seasonalUI.init();
+
 	if(HACK){
 		// NOT preloader - jump direct to a scene
 		Game.loadAssets(function(){ // well, also get preloader assets...
@@ -101,73 +108,104 @@ Game.manifest = {};
 Game.manifest2 = {}; // FOR PRELOADER
 Game.sounds = {};
 
+Game.assetTimeoutMs = 30000;
+Game.assetError = null;
+Game.audioWarnings = [];
+Game.showAssetError = function(error){
+	Game.assetError = error;
+	console.error(error);
+	var warning = document.getElementById("warning");
+	warning.textContent = "Unable to load game assets. Please refresh. " + error.message;
+	warning.style.display = "block";
+};
+
 Game.loadAssets = function(completeCallback, progressCallback, PRELOADER){
-
 	var manifest = PRELOADER ? Game.manifest2 : Game.manifest;
-
-	// ABSOLUTE NUMBER OF ASSETS!
-	var _totalAssetsLoaded = 0;
-	var _totalAssetsToLoad = 0;
-	for(var key in manifest){
-		var src = manifest[key];
-		if(src.slice(-5)==".json"){
-			// Is Sprite. Actually TWO assets.
-			_totalAssetsToLoad += 2;
-		}else{
-			_totalAssetsToLoad += 1;
-		}
-	}
-	var _onAssetLoad = function(){
-		_totalAssetsLoaded++;
-		progressCallback(_totalAssetsLoaded/_totalAssetsToLoad); // PROGRESS.
-	};
-
-	// META: Groups To Load – just images & sounds
-	var _groupsToLoad = PRELOADER ? 1 : 2;
-	var _onGroupLoaded = function(){
-		_groupsToLoad--;
-		if(_groupsToLoad==0) completeCallback(); // DONE.
-	};
-
-	// Howler
-	var _soundsToLoad = 0;
-	var _onSoundLoad = function(){
-		_soundsToLoad--;
-		_onAssetLoad();
-		if(_soundsToLoad==0) _onGroupLoaded();
-	};
-
-	// PIXI
+	var keys = Object.keys(manifest);
+	var completed = 0;
+	var failed = false;
 	var loader = PIXI.loader;
-	var resources = PIXI.loader.resources;
-
-	for(var key in manifest){
-
-		var src = manifest[key];
-
-		// Is MP3. Leave it to Howler.
-		if(src.slice(-4)==".mp3"){
-			var sound = new Howl({ src:[
-				src.slice(0, src.length-4)+".opus",
-				src.slice(0, src.length-4)+".m4a",
-				src
-			] });
-			_soundsToLoad++;
-			sound.once('load', _onSoundLoad);
-			Game.sounds[key] = sound;
-			continue;
-		}
-
-		// Otherwise, is an image. Leave it to PIXI.
-	    loader.add(key, src);
-
+	var sounds = [];
+	var images = [];
+	progressCallback = progressCallback || function(){};
+	function progress(){
+		if(!failed) progressCallback(++completed / Math.max(1, keys.length));
 	}
-
-	// PIXI
-	loader.on('progress',_onAssetLoad);
-	loader.once('complete', _onGroupLoaded);
-	loader.load();
-
+	keys.forEach(function(key){
+		var src = manifest[key];
+		if(/\.mp3$/i.test(src)){
+			sounds.push({key:key,src:src});
+		}else{
+			images.push({key:key,src:src});
+		}
+	});
+	var audio = sounds.map(function(item){
+		return new Promise(function(resolve){
+			var base = item.src.slice(0,-4);
+			var sound = new Howl({src:[base+".opus",base+".m4a",item.src],preload:true});
+			Game.sounds[item.key] = sound;
+			var settled = false;
+			var timer = setTimeout(function(){finish("Audio loading timed out");}, Game.assetTimeoutMs);
+			function loaded(){finish();}
+			function errored(id,error){finish(error || "Audio load failed");}
+			function finish(error){
+				if(settled) return;
+				settled = true;
+				clearTimeout(timer);
+				sound.off("load",loaded);
+				sound.off("loaderror",errored);
+				if(error){
+					sound.unload();
+					Game.audioWarnings.push({src:item.src,error:String(error)});
+					// Keep the old sound interface safe for scenes that expect every cue.
+					var silent = {};
+					["play","stop","pause","fade","volume","loop","rate","mute","once","on","off","unload"].forEach(function(method){
+						silent[method] = function(){return silent;};
+					});
+					silent.state = function(){return "unloaded";};
+					Game.sounds[item.key] = silent;
+				}
+				progress();
+				resolve();
+			}
+			sound.once("load",loaded);
+			sound.once("loaderror",errored);
+			if(sound.state()==="loaded") loaded();
+		});
+	});
+	var visuals = new Promise(function(resolve,reject){
+		if(!images.length){resolve();return;}
+		var settled = false;
+		var timer = setTimeout(function(){finish(new Error("Image loading timed out"));}, Game.assetTimeoutMs);
+		function error(err,unused,resource){
+			finish(new Error("Image loading failed: " + ((resource && resource.url) || (err && err.message) || "unknown asset")));
+		}
+		function done(){
+			progressCallback && images.forEach(progress);
+			finish();
+		}
+		function finish(err){
+			if(settled) return;
+			settled = true;
+			clearTimeout(timer);
+			loader.off("error",error);
+			loader.off("complete",done);
+			if(err) reject(err); else resolve();
+		}
+		try{
+			images.forEach(function(item){loader.add(item.key,item.src);});
+			loader.on("error",error);
+			loader.once("complete",done);
+			loader.load();
+		}catch(err){finish(err);}
+	});
+	return Promise.all([visuals].concat(audio)).then(function(){
+		if(!keys.length) progressCallback(1);
+		completeCallback();
+	}).catch(function(error){
+		failed = true;
+		Game.showAssetError(error);
+	});
 };
 
 // Add To Manifest
