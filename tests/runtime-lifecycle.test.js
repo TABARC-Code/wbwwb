@@ -223,3 +223,28 @@ test('startup waits for regular and bold multilingual fonts before creating the 
   await assert.rejects(started, /renderer reached/);
   assert.equal(rendererCreated, true);
 });
+
+test('direct scene startup loads both manifests before constructing the scene', async () => {
+  const order = [];
+  const context = {
+    document: {getElementById: () => ({}), documentElement: {dataset: {}},
+      querySelector: () => ({appendChild() {}})},
+    addEventListener() {}, URLSearchParams, location: {search: '?seed=direct'},
+    WBWWBFixedStepClock: class {reset() {}}, WBWWBEditorialLedger: class {},
+    WBWWBRandom: class {}, SeasonalUI: class {init() {}},
+    WBWWBScenarioManager: class {start() {}},
+    PIXI: {WebGLRenderer: class {async init() {}}, Container: class {}},
+    WBWWBEnableStageInteraction() {}, requestAnimationFrame() {return 1;},
+    SceneManager: class {gotoScene(name) {order.push(name);}}
+  };
+  context.window = context;
+  load(context, 'js/core/Game.js');
+  const game = context.Game;
+  game.stats = false;
+  game.loadAssets = (complete, progress, preloader) => {
+    order.push(preloader ? 'preloader assets' : 'game assets');
+    complete();
+  };
+  await game.init('Game');
+  assert.deepEqual(order, ['preloader assets', 'game assets', 'Game']);
+});
