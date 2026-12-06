@@ -34,6 +34,24 @@ function Director(scene){
 
 	// Scene
 	self.scene = scene;
+	self.audioTimers = [];
+	self.scheduleAudio = function(name, delay, data){
+		var id = setTimeout(function(){
+			self.audioTimers = self.audioTimers.filter(function(timer){return timer !== id;});
+			if(Game.scene === scene && !Game.paused && !self.noSounds && self.photoData === data && Game.sounds[name]){
+				Game.sounds[name].play();
+			}
+		}, delay);
+		self.audioTimers.push(id);
+	};
+	self.disposeAudio = function(){
+		self.audioTimers.forEach(clearTimeout);
+		self.audioTimers.length = 0;
+		["crowd_murmur","sports_commentary","news_voice","goal_horn","tv_static","crowd_cheer","crowd_gasp","ad_winter","ad_spring","ad_summer","ad_autumn"].forEach(function(name){
+			if(Game.sounds[name]) Game.sounds[name].stop();
+		});
+		self.crowdMurmurPlaying = false;
+	};
 
 	// Stages
 	self.callbacks = {};
@@ -105,9 +123,7 @@ function Director(scene){
                 data.isSportsBroadcast = true;
                 Game.sounds.goal_horn.play();
                 if(Game.sounds.sports_commentary && Math.random() < 0.6){
-                    setTimeout(function(){
-                        if(Game.sounds.sports_commentary) Game.sounds.sports_commentary.play();
-                    }, 800);
+                    self.scheduleAudio("sports_commentary", 800, data);
                 }
             } else if(roll < 0.4){
                 // Seasonal ad broadcast
@@ -124,9 +140,7 @@ function Director(scene){
                 Game.sounds.breaking_news.play();
                 // Broadcaster voice follows jingle
                 if(Game.sounds.news_voice && Math.random() < 0.7){
-                    setTimeout(function(){
-                        if(Game.sounds.news_voice) Game.sounds.news_voice.play();
-                    }, 500);
+                    self.scheduleAudio("news_voice", 500, data);
                 }
             }
         }
@@ -169,7 +183,7 @@ function Director(scene){
             }
 
             // Crowd murmur (background during TV viewing)
-            if(!self.crowdMurmurPlaying && Game.sounds.crowd_murmur){
+            if(data.audience > 0 && !self.crowdMurmurPlaying && Game.sounds.crowd_murmur){
                 Game.sounds.crowd_murmur.loop(true);
                 Game.sounds.crowd_murmur.volume(0.2);
                 Game.sounds.crowd_murmur.play();
