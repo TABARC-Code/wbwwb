@@ -140,8 +140,9 @@ function Stage_Panic(self){
     }
 
     // Random ambulance/fire sirens during chaos
+    clearInterval(self.emergencySirenInterval);
     self.emergencySirenInterval = setInterval(function(){
-        if(!self || !self.world) return; // Safety check
+        if(Game.scene !== self || Game.paused) return;
         if(Math.random() < 0.35 && Game.sounds.ambulance_siren){
             Game.sounds.ambulance_siren.volume(0.6);
             Game.sounds.ambulance_siren.play();
