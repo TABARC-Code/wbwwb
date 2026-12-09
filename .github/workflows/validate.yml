@@ -30,6 +30,15 @@ jobs:
 
       - run: npm ci
 
+      - name: Package sandbox playtest
+        run: |
+          tar -czf /tmp/wbwwb-playtest.tar.gz index.html favicon.svg css js sprites sounds tools tests package.json package-lock.json node_modules LICENSE README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wbwwb-playtest
+          path: /tmp/wbwwb-playtest.tar.gz
+          retention-days: 3
+
       - run: npm run check
 
       - run: npm run playtest:virtual

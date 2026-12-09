@@ -166,6 +166,8 @@ test('the final zoom stops updating graphics after its scene is destroyed', () =
     World: function(){this.peeps=[];this.addProp=noOp;this.update=noOp;},
     Camera: function(){this.update=noOp;}, Director: function(){this.update=noOp;},
     TV: function(){}, ShadowTV: function(){this.attachDisplays=noOp;this.update=noOp;},
+    WBWWBSceneAudio: function(){this.update=noOp;this.dispose=noOp;},
+    WBWWBSeasonalContext: ()=>({meteorologicalSeason:'winter'}),
     WBWWBIdeologicalAudienceModel: function(){this.seed=noOp;this.update=noOp;},
     WBWWBPlayerAgency:{Model:function(){}}, WBWWBAgencyPanel:function(){},
     ScreenShake:function(){this.update=()=>shakeUpdates++;},
