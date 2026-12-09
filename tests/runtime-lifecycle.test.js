@@ -284,3 +284,29 @@ test('optional font failure or timeout still reaches renderer initialisation', a
     assert.equal(warnings.length, 1);
   }
 });
+
+test('concurrent and repeated startup share one renderer and animation loop', async () => {
+  let renderers=0, canvases=0, loops=0, scenes=0;
+  const releases=[];
+  const context = {
+    document:{getElementById:()=>({}),documentElement:{dataset:{}},
+      querySelector:()=>({appendChild(){canvases++;}})},
+    addEventListener(){}, URLSearchParams, location:{search:'?seed=double-init'},
+    WBWWBFixedStepClock:class{reset(){}}, WBWWBEditorialLedger:class{}, WBWWBRandom:class{},
+    SeasonalUI:class{init(){} destroy(){}}, WBWWBScenarioManager:class{start(){}},
+    PIXI:{WebGLRenderer:class{constructor(){renderers++;} init(){return new Promise(resolve=>{releases.push(resolve);});}},Container:class{}},
+    WBWWBEnableStageInteraction(){}, requestAnimationFrame(){return ++loops;},
+    SceneManager:class{gotoScene(){scenes++;}}
+  };
+  context.window=context;
+  load(context,'js/core/Game.js');
+  const game=context.Game;
+  game.stats=false;
+  game.loadAssets=complete=>complete();
+  const first=game.init(), second=game.init();
+  releases.forEach(resolve=>resolve());
+  await Promise.all([first,second]);
+  assert.equal(second,first,'concurrent startup must return the same promise');
+  assert.equal(game.init(),first,'completed startup must not initialise again');
+  assert.deepEqual({renderers,canvases,loops,scenes},{renderers:1,canvases:1,loops:1,scenes:1});
+});

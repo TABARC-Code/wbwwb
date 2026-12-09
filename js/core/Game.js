@@ -83,7 +83,14 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
     Game.scenarios.start();
   };
 
-  Game.init = async function (HACK) {
+  // One page owns one renderer. Replay resets the run, not the browser runtime.
+  var initPromise = null;
+  Game.init = function (HACK) {
+    if (!initPromise) initPromise = initialize(HACK);
+    return initPromise;
+  };
+
+  async function initialize(HACK) {
     if (document.fonts && document.fonts.load) {
       var fontTimer;
       try {
@@ -160,7 +167,7 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
 
     Game.clock.reset();
     Game._animationFrame = requestAnimationFrame(Game.animate);
-  };
+  }
 
   Game.update = function (stepMs) {
     if (Game.paused) return;
