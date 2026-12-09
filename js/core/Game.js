@@ -20,6 +20,7 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
   Game.audioWarnings = [];
   Game.assetsReady = false;
   Game.assetTimeoutMs = 30000;
+  Game.fontTimeoutMs = 10000;
   Game.clock = new WBWWBFixedStepClock({ stepMs: 1000 / 60, maxSteps: 8 });
   Game.seed = null;
   Game.randomSource = null;
@@ -84,9 +85,22 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
 
   Game.init = async function (HACK) {
     if (document.fonts && document.fonts.load) {
-      await Promise.all([400, 700].map(function (weight) {
-        return document.fonts.load(weight + " 32px Cairo", "AaĞğŞşİıéñ0123456789 فارسی");
-      }));
+      var fontTimer;
+      try {
+        await Promise.race([
+          Promise.all([400, 700].map(function (weight) {
+            return document.fonts.load(weight + " 32px Cairo", "AaĞğŞşİıéñ0123456789 فارسی");
+          })),
+          new Promise(function (_, reject) {
+            fontTimer = setTimeout(function () { reject(new Error("Font loading timed out")); }, Game.fontTimeoutMs);
+          })
+        ]);
+      } catch (error) {
+        // A missing optional font must not masquerade as a WebGL error.
+        console.warn("Font loading failed; using the available fallback:", error);
+      } finally {
+        clearTimeout(fontTimer);
+      }
     }
     Game.setSeed(Game.readSeed());
     Game.date = Game.readDate();
@@ -258,7 +272,7 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
       var src = manifest[key];
 
       if (/\.mp3(?:\?|#|$)/i.test(src)) {
-        var base = src.replace(/\.mp3(?:\?.*)?$/i, "");
+        var base = src.replace(/\.mp3(?:[?#].*)?$/i, "");
         var sound = new Howl({
           src: [base + ".opus", base + ".m4a", src],
           preload: true
@@ -278,7 +292,7 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
               sound.unload();
               // A failed Howl must not queue future commands forever.
               // Existing scenes still expect every manifest cue to be callable.
-              var silent = { unloaded: true, events: {} };
+              var silent = {};
               ["stop", "pause", "fade", "once", "on", "off", "unload"].forEach(function (name) {
                 silent[name] = function () { return silent; };
               });

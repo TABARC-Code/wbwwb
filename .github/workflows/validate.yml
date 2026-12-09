@@ -66,6 +66,8 @@ jobs:
 
       - run: npm run test:loading
 
+      - run: npm run test:integration
+
       - run: npm run test:authored
 
       - run: npm run test:scenarios

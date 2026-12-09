@@ -18,7 +18,8 @@
     "playtest:309": "node tools/playtest-309.js",
     "test:authored": "node tests/browser-authored.mjs",
     "test:scenarios": "node tests/browser-scenarios.mjs",
-    "playtest:300": "node tools/playtest-300.js"
+    "playtest:300": "node tools/playtest-300.js",
+    "test:integration": "node tests/browser-integration.mjs"
   },
   "dependencies": {
     "pixi.js": "8.19.0",

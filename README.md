@@ -63,6 +63,7 @@ Run these commands from a separate terminal:
 
 ```sh
 npm run test:browser
+npm run test:integration
 npm run test:authored
 npm run test:scenarios
 ```

@@ -60,11 +60,17 @@ function gameWithAudio(mode) {
 
 test('audio that never settles falls back to ready silent play and removes listeners', async () => {
   const game = gameWithAudio('stalled');
-  await new Promise(resolve => game.loadAssets(resolve));
+  let original;
+  const completed = new Promise(resolve => {
+    game.loadAssets(resolve);
+    original = game.sounds.music;
+  });
+  await completed;
   assert.equal(game.assetsReady, true);
   assert.equal(game.audioWarnings.length, 1);
-  assert.equal(game.sounds.music.unloaded, true);
-  assert.equal(Object.keys(game.sounds.music.events).length, 0);
+  assert.equal(original.unloaded, true);
+  assert.equal(Object.keys(original.events).length, 0);
+  assert.notEqual(game.sounds.music, original);
   const cue = game.sounds.music;
   assert.equal(cue.state(), 'unloaded');
   assert.equal(cue.play(), null);
@@ -211,7 +217,7 @@ test('startup waits for regular and bold multilingual fonts before creating the 
   const context = {
     document: {getElementById: () => ({}), documentElement: {dataset: {}},
       fonts: {load(style, text) { loads.push({style, text}); return new Promise(resolve => releases.push(resolve)); }}},
-    addEventListener() {}, URLSearchParams, location: {search: '?seed=font-check'},
+    addEventListener() {}, setTimeout, clearTimeout, URLSearchParams, location: {search: '?seed=font-check'},
     WBWWBFixedStepClock: class {}, WBWWBEditorialLedger: class {}, WBWWBRandom: class {},
     SeasonalUI: class { init() {} }, WBWWBScenarioManager: class { start() {} },
     PIXI: {WebGLRenderer: class { constructor() { rendererCreated = true; } init() { throw new Error('renderer reached'); } }}
@@ -252,4 +258,27 @@ test('direct scene startup loads both manifests before constructing the scene', 
   };
   await game.init('Game');
   assert.deepEqual(order, ['preloader assets', 'game assets', 'Game']);
+});
+
+test('optional font failure or timeout still reaches renderer initialisation', async () => {
+  for (const mode of ['reject', 'stall']) {
+    let reached = false;
+    const warnings = [];
+    const context = {
+      document: {getElementById: () => ({}), documentElement: {dataset: {}},
+        fonts: {load() { return mode === 'reject' ? Promise.reject(new Error('font missing')) : new Promise(() => {}); }}},
+      addEventListener() {}, setTimeout, clearTimeout,
+      console: {warn(...args) { warnings.push(args); }},
+      URLSearchParams, location: {search: '?seed=font-fallback'},
+      WBWWBFixedStepClock: class {}, WBWWBEditorialLedger: class {}, WBWWBRandom: class {},
+      SeasonalUI: class {init() {}}, WBWWBScenarioManager: class {start() {}},
+      PIXI: {WebGLRenderer: class {init() { reached = true; throw new Error('renderer reached'); }}}
+    };
+    context.window = context;
+    load(context, 'js/core/Game.js');
+    context.Game.fontTimeoutMs = 5;
+    await assert.rejects(context.Game.init(), /renderer reached/);
+    assert.equal(reached, true);
+    assert.equal(warnings.length, 1);
+  }
 });
