@@ -39,6 +39,7 @@ function Director(scene){
 
 		// I close the last story's offer before framing a different one.
 		if(scene.agencyPanel) scene.agencyPanel.dismiss();
+		if(scene.audio) scene.audio.end();
 
 		// Get a photo texture at Camera's position
 		self.photoTexture = camera.photoTexture;
@@ -77,11 +78,9 @@ function Director(scene){
 	self.audience_movePhoto = function(){
 		var data = self.photoData;
 		if(self.noSounds) return;
-		if(data.audience>0 || data.audienceCircles>0 || data.audienceSquares>0){
+		if(scene.audio) scene.audio.begin(data);
+		if(data.forceChyron || data.audience>0 || data.audienceCircles>0 || data.audienceSquares>0){
             Game.sounds.breaking_news.play();
-        }
-        if(data.forceChyron){
-        	Game.sounds.breaking_news.play();
         }
 	};
 
@@ -156,6 +155,7 @@ function Director(scene){
 
 	    }
 
+        if(scene.audio && !self.noSounds) scene.audio.audience(data, seated);
         // Did anyone watch?
         return seated > 0;
 
@@ -423,6 +423,7 @@ function Director(scene){
 
 		// NOPE, NO LONGER WATCHING TV.
 		self.isWatchingTV = false;
+		if(scene.audio) scene.audio.end();
 
 		// Zoom out to the whole game
 		self.tweenViewportTo({

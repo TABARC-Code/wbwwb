@@ -27,6 +27,8 @@ function Scene_Game(){
     Game.stage.addChild(g);
 
 	// Set Up Everything
+    self.audio = new WBWWBSceneAudio(Game.sounds, WBWWBSeasonalContext(Game.date).meteorologicalSeason);
+    self.onDispose(function(){ self.audio.dispose(); });
     self.world = new World(self);
     self.camera = new Camera(self);
     self.director = new Director(self);
@@ -118,6 +120,7 @@ function Scene_Game(){
         self.world.update();
         self.camera.update();
         self.director.update();
+        self.audio.update(1000/60, Game.paused);
         self.shadowTV.update(self, 1000/60);
         self.ideologyModel.update(self, 1000/60);
 

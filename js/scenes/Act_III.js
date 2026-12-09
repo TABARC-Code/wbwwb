@@ -124,6 +124,7 @@ function Stage_Panic(self){
     // NO MORE SOUNDS.
     self.camera.noSounds = true;
     self.director.noSounds = true;
+    if(self.audio) self.audio.panic();
 
     // SCREEN SHAKE
     self.shaker.shake(100);
