@@ -1,14 +1,25 @@
 /* Scene-owned, simulation-time audio. No wall-clock timers or gameplay RNG. */
 (function(global){
     "use strict";
-    var cues = ["news_voice","crowd_gasp","crowd_murmur","tv_static","goal_horn",
-        "crowd_cheer","sports_commentary","ad_winter","ad_spring","ad_summer","ad_autumn",
-        "police_siren","ambulance_siren","fire_siren","crowd_panic","radio_static"];
-    if (global.Game) {
-        var manifest = {};
-        cues.forEach(function(name){ manifest[name] = "sounds/" + name + ".mp3"; });
-        global.Game.addToManifest(manifest);
-    }
+    // Explicit asset paths are included in the existing asset audit.
+    if (global.Game) global.Game.addToManifest({
+        news_voice: "sounds/news_voice.mp3",
+        crowd_gasp: "sounds/crowd_gasp.mp3",
+        crowd_murmur: "sounds/crowd_murmur.mp3",
+        tv_static: "sounds/tv_static.mp3",
+        goal_horn: "sounds/goal_horn.mp3",
+        crowd_cheer: "sounds/crowd_cheer.mp3",
+        sports_commentary: "sounds/sports_commentary.mp3",
+        ad_winter: "sounds/ad_winter.mp3",
+        ad_spring: "sounds/ad_spring.mp3",
+        ad_summer: "sounds/ad_summer.mp3",
+        ad_autumn: "sounds/ad_autumn.mp3",
+        police_siren: "sounds/police_siren.mp3",
+        ambulance_siren: "sounds/ambulance_siren.mp3",
+        fire_siren: "sounds/fire_siren.mp3",
+        crowd_panic: "sounds/crowd_panic.mp3",
+        radio_static: "sounds/radio_static.mp3"
+    });
 
     function SceneAudio(sounds, season) {
         var self = this;
