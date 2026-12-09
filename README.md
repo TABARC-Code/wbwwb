@@ -6,13 +6,16 @@ This fork builds on [Nicky Case's original game](https://ncase.itch.io/wbwwb), w
 
 ## Play locally
 
-From the repository root, serve the files over HTTP:
+From the repository root, install the locked dependencies (Node.js 22), then start the local server:
 
 ```sh
-python3 -m http.server 8000
+npm ci
+npm start
 ```
 
-Open <http://localhost:8000/>. A WebGL-capable browser and access to the runtime CDNs are required. Opening `index.html` directly with `file://` is not supported.
+Open <http://127.0.0.1:8080/>. The local server uses the installed, pinned PixiJS and Howler files instead of their CDN copies. Internet access is needed to install dependencies, but not to start the local game afterwards. A WebGL-capable browser is still required. Stop the server with Ctrl+C.
+
+The original static HTML entry point still supports deployment to a static host with access to the pinned runtime CDNs. Opening `index.html` directly with `file://` is not supported.
 
 Move the frame and click to photograph a subject; on a touch screen, tap the subject. Wait for the broadcast, then look for a reaction worth photographing. The **How to play** panel can be reopened during play. Photography does not yet have keyboard controls.
 
@@ -53,7 +56,7 @@ The 309 runs are deterministic model simulations, not human playtests. Browser c
 
 ```sh
 npx playwright install chromium
-python3 -m http.server 4173
+npm start -- --port 4173
 ```
 
 Run these commands from a separate terminal:

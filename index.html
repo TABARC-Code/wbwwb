@@ -47,6 +47,39 @@
     <div>Click anywhere to continue</div>
   </div>
 
+  <script>
+    // Capture the first failure, including scripts that never execute.
+    (function () {
+      var starting = true;
+      function fail(error) {
+        if (window.WBWWBBootError) return;
+        var message = error && error.message ? error.message : String(error);
+        window.WBWWBBootError = message;
+        starting = false;
+        console.error("Game startup failed:", error);
+        var warning = document.getElementById("warning");
+        var title = document.createElement("div");
+        var detail = document.createElement("div");
+        title.textContent = "STARTUP ERROR";
+        detail.textContent = message + " — Please refresh and try again.";
+        warning.replaceChildren(title, detail);
+        warning.style.display = "block";
+      }
+      window.WBWWBBoot = {
+        fail: fail,
+        finish: function () { starting = false; }
+      };
+      window.addEventListener("error", function (event) {
+        if (!starting) return;
+        if (event.target && event.target.tagName === "SCRIPT") {
+          fail(new Error("Script failed to load: " + event.target.src));
+        } else if (event.error || event.message) {
+          fail(event.error || new Error(event.message));
+        }
+      }, true);
+    })();
+  </script>
+
   <!-- Third-party runtime libraries. Versions are intentionally pinned. -->
   <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.19.0/dist/pixi.min.js" integrity="sha384-brfu63ZHzOfumoqQXzA4Wo7k9kQOaJ68C/E7+Uc8lgQB42dOOjA+urOyy/sOnKPq" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js" integrity="sha384-SSf4pKRrGaeWL8bdA89QvGkhZo5WvIVCGwKVzfX7z+9sSaIHtE/AkOLehofI4JVY" crossorigin="anonymous"></script>
@@ -60,12 +93,7 @@
     (function () {
       var createjs = window.createjs;
       if (!createjs || !createjs.Ticker || !createjs.Tween || !createjs.Ease) {
-        console.error("TweenJS failed to initialize", createjs);
-        var warning = document.getElementById("warning");
-        if (warning) {
-          warning.innerHTML = "<div>RUNTIME ERROR</div><div>Animation support could not be initialized.<br>Please refresh the page or try another browser.</div>";
-          warning.style.display = "block";
-        }
+        window.WBWWBBoot.fail(new Error("TweenJS failed to initialize"));
         window.WBWWBTweenUnavailable = true;
         return;
       }
@@ -170,14 +198,16 @@
   <script src="js/scenes/Scene_Meta.js"></script>
 
   <script>
-    Game.stats = false;
-    window.onload = function () {
-      if (window.WBWWBTweenUnavailable) return;
-      Game.init().catch(function (error) {
-        console.error(error);
-        document.getElementById("warning").style.display = "block";
-      });
-    };
+    window.addEventListener("load", function () {
+      if (window.WBWWBBootError || window.WBWWBTweenUnavailable) return;
+      Promise.resolve().then(function () {
+        if (!window.Game || typeof Game.init !== "function") throw new Error("Game runtime unavailable");
+        if (!window.PIXI || !window.Howler || !window.Howl) throw new Error("Rendering or audio library unavailable");
+        if (!window.textStrings || typeof window.textStrings !== "object") throw new Error("Localisation unavailable");
+        Game.stats = false;
+        return Game.init();
+      }).then(window.WBWWBBoot.finish, window.WBWWBBoot.fail);
+    });
     window.SHARE_TEXT = "I just played We Become What We Behold";
     window.SHARE_URL = "";
   </script>

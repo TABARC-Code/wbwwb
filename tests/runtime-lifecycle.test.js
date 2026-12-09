@@ -65,6 +65,11 @@ test('audio that never settles falls back to ready silent play and removes liste
   assert.equal(game.audioWarnings.length, 1);
   assert.equal(game.sounds.music.unloaded, true);
   assert.equal(Object.keys(game.sounds.music.events).length, 0);
+  const cue = game.sounds.music;
+  assert.equal(cue.state(), 'unloaded');
+  assert.equal(cue.play(), null);
+  assert.equal(cue.playing(), false);
+  assert.doesNotThrow(() => cue.loop(true).volume(0.5).fade(0, 1, 100).stop());
 });
 
 test('already-loaded audio does not wait for a load event that has already fired', async () => {

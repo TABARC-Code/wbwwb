@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "We Become What We Behold - modernized runtime with multilingual fallback.",
   "scripts": {
+    "start": "node tools/serve.js",
     "audit:locales": "node tools/audit-locales.js",
     "audit:assets": "node tools/audit-assets.js",
     "test": "node --test tests/*.test.js",

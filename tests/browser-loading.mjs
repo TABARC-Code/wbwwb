@@ -44,7 +44,18 @@ try {
     return true;
   });
   await broken.close();
-  console.log('Loading checks passed: delayed silent fallback and required-image diagnostics.');
+  const missingScript=await browser.newPage();
+  await missingScript.route('**/js/lib/pixi-compat.js',route=>route.fulfill({status:404,body:'Missing script'}));
+  await missingScript.goto(target,{waitUntil:'load',timeout:60000});
+  await assert.rejects(waitForGameAssets(missingScript,'Missing runtime script'),error=>{
+    assert.match(error.message,/Script failed to load:.*pixi-compat\.js/);
+    assert.doesNotMatch(error.message,/Timeout 60000ms exceeded/);
+    return true;
+  });
+  assert.equal(await missingScript.locator('#warning').isVisible(),true);
+  assert.equal(await missingScript.evaluate(()=>!!window.Game?.scene),false);
+  await missingScript.close();
+  console.log('Loading checks passed: delayed silent fallback, required-image and missing-script diagnostics.');
 } finally {
   await browser.close();
 }

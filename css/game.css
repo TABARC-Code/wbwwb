@@ -147,11 +147,8 @@ body{
 #modal_shade{
 	display: none;
 	background: rgba(0,0,0,0.8);
-	width: min(100vw, calc(100vh * 16 / 9));
-	aspect-ratio: 16 / 9;
 	position:fixed;
-	margin:auto;
-	top:0; left:0; right:0; bottom:0;
+	inset:0;
 	cursor: pointer;
 	z-index: 30;
 }
@@ -192,3 +189,18 @@ body{
 .seasonal-spring { color:#f48ca7; }
 .seasonal-summer { color:#ffd16a; }
 .seasonal-autumn { color:#e9a06d; }
+
+/* Keep the logical canvas at 960x540; only the displayed box changes. */
+@supports (height: 100dvh) {
+  #stage { width: min(100vw, calc(100dvh * 16 / 9)); }
+  .overlay { max-height: calc(100dvh - 2rem); }
+}
+#agency-panel { max-height: min(48vh, 24rem); overflow: auto; }
+@supports (height: 100dvh) {
+  #agency-panel { max-height: min(48dvh, 24rem); }
+}
+#agency-actions button { min-height: 32px; }
+@media (pointer: coarse) {
+  #game-controls { opacity: 1; }
+  #agency-actions button { min-height: 44px; }
+}

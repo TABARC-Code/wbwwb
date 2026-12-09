@@ -44,6 +44,12 @@ function Scene_Game(){
     });
 
     self.onDispose(function(){ self.agencyPanel.dispose(); });
+    self.onDispose(function(){
+        // These loops belong to this scene, not to the next run.
+        ["bg_park", "bg_panic", "bg_creepy"].forEach(function(name){
+            if(Game.sounds[name]) Game.sounds[name].stop();
+        });
+    });
 
     self.applyAgencyChoice = function(result){
         if(!result || !result.effects) return;

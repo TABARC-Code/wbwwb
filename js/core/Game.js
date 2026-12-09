@@ -188,7 +188,8 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
   var paused = document.getElementById("paused");
 
   window.addEventListener("blur", function () {
-    if (Game.scene && Game.scene.UNPAUSEABLE) return;
+    // Nothing can be paused until the first scene exists.
+    if (!Game.scene || Game.scene.UNPAUSEABLE) return;
 
     modal_shade.style.display = "block";
     paused.style.display = "block";
@@ -275,6 +276,23 @@ This file is runtime infrastructure. Scene/gameplay content remains unchanged.
             sound.off("loaderror", failed);
             if (error) {
               sound.unload();
+              // A failed Howl must not queue future commands forever.
+              // Existing scenes still expect every manifest cue to be callable.
+              var silent = { unloaded: true, events: {} };
+              ["stop", "pause", "fade", "once", "on", "off", "unload"].forEach(function (name) {
+                silent[name] = function () { return silent; };
+              });
+              silent.play = function () { return null; };
+              silent.state = function () { return "unloaded"; };
+              silent.playing = function () { return false; };
+              silent.duration = function () { return 0; };
+              silent.volume = silent.rate = silent.seek = function (value) {
+                return typeof value === "number" ? silent : 0;
+              };
+              silent.loop = silent.mute = function (value) {
+                return typeof value === "boolean" ? silent : false;
+              };
+              Game.sounds[key] = silent;
               console.warn("Audio failed to load; continuing silently:", src, error);
               Game.audioWarnings.push({ src: src, error: String(error) });
             }

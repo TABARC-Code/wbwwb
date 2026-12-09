@@ -2,9 +2,9 @@
 export async function waitForGameAssets(page, label = 'Game', browserErrors = []) {
   try {
     // I leave room for font setup and the game's 30-second silent-audio fallback.
-    await page.waitForFunction(() => window.Game?.assetsReady || window.Game?.assetError,
+    await page.waitForFunction(() => window.Game?.assetsReady || window.Game?.assetError || window.WBWWBBootError,
       null, {timeout:60000, polling:100});
-    const failure = await page.evaluate(() => window.Game.assetError?.message || null);
+    const failure = await page.evaluate(() => window.WBWWBBootError || window.Game?.assetError?.message || null);
     if (failure) throw new Error(failure);
   } catch (error) {
     const diagnostics = await page.evaluate(() => ({
@@ -14,6 +14,7 @@ export async function waitForGameAssets(page, label = 'Game', browserErrors = []
       scene: window.Game?.scene?.constructor?.name || null,
       assetsReady: window.Game?.assetsReady || false,
       assetError: window.Game?.assetError?.message || null,
+      bootError: window.WBWWBBootError || null,
       warning: document.getElementById('warning')?.textContent?.trim(),
       audioWarnings: window.Game?.audioWarnings || [],
       pending: Object.entries(window.Game?.manifest || {}).filter(([key,src]) =>
